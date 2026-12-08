@@ -4,6 +4,7 @@
 
  const form = document.getElementById('contact-form');
  const successMsg = document.getElementById('form-success');
+ const errorMsg = document.getElementById('form-error');
  if (!form) return;
 
  function validate(field) {
@@ -39,7 +40,7 @@
  });
  });
 
- form.addEventListener('submit', e => {
+ form.addEventListener('submit', async e => {
  e.preventDefault();
  let allValid = true;
  form.querySelectorAll('[required]').forEach(field => {
@@ -49,15 +50,31 @@
  if (!allValid) return;
 
  const submitBtn = form.querySelector('[type="submit"]');
+ const btnText = submitBtn.textContent;
  submitBtn.textContent = 'Enviando…';
  submitBtn.disabled = true;
+ if (errorMsg) errorMsg.style.display = 'none';
 
- /* Simulate sending (replace with real endpoint if needed) */
- setTimeout(() => {
+ try {
+ const res = await fetch(form.action, {
+ method: 'POST',
+ body: new FormData(form),
+ headers: { 'Accept': 'application/json' }
+ });
+ const json = await res.json();
+ if (!res.ok || !json.success) throw new Error(json.message || 'HTTP ' + res.status);
+
  form.reset();
  form.style.display = 'none';
  if (successMsg) successMsg.style.display = 'block';
- }, 1400);
+ } catch (err) {
+ /* Keep what the visitor typed so they can retry */
+ console.error('Contact form:', err);
+ if (errorMsg) errorMsg.style.display = 'block';
+ } finally {
+ submitBtn.textContent = btnText;
+ submitBtn.disabled = false;
+ }
  });
 
 })();
